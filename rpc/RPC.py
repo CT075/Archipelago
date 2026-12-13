@@ -60,6 +60,7 @@ class Session:
 
     @rpc("send_console_cmd")
     async def send_console_cmd(self, cmd: str) -> str:
+        logging.info(f"rpc console command: {cmd}")
         self.ctx.commandprocessor(cmd)
         return "ok"
 

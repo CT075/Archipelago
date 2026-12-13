@@ -21,7 +21,7 @@ import time
 import typing
 import weakref
 import zlib
-from signal import SIGINT, SIGTERM, signal
+from signal import SIGINT, SIGTERM, Signals, signal
 from typing import Sequence
 
 import ModuleUpdate
@@ -2888,7 +2888,8 @@ async def main(args: argparse.Namespace):
     if ctx.auto_shutdown:
         ctx.shutdown_task = asyncio.create_task(auto_shutdown(ctx, [console_task]))
 
-    def stop():
+    def stop(signum: int):
+        ctx.logger.info(f"received {Signals(signum).name}, shutting down")
         try:
             for remove_signal in [SIGINT, SIGTERM]:
                 asyncio.get_event_loop().remove_signal_handler(remove_signal)
@@ -2897,11 +2898,11 @@ async def main(args: argparse.Namespace):
         ctx.commandprocessor._cmd_exit()
 
     def shutdown(signum, frame):
-        stop()
+        stop(signum)
 
     try:
         for sig in [SIGINT, SIGTERM]:
-            asyncio.get_event_loop().add_signal_handler(sig, stop)
+            asyncio.get_event_loop().add_signal_handler(sig, stop, sig)
     except NotImplementedError:
         # add_signal_handler is only implemented for UNIX platforms
         for sig in [SIGINT, SIGTERM]:
